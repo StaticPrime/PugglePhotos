@@ -49,11 +49,11 @@ fi
 rm -rf "$WORK" "$OUTPUT" "$SYMBOLS"
 mkdir -p "$WORK/root" "$WORK/packages"
 
-# 1. A Release archive of the app, for Apple silicon and Intel Macs. The build log is only shown if it fails.
+# 1. A Release archive of the app, for Macs with Apple silicon. The build log is only shown if it fails.
 echo "Building PugglePhotos.app…"
 if ! xcodebuild -project PugglePhotos.xcodeproj -scheme PugglePhotos -configuration Release \
         -derivedDataPath "$WORK/DerivedData" -archivePath "$WORK/PugglePhotos.xcarchive" \
-        ARCHS="arm64 x86_64" ONLY_ACTIVE_ARCH=NO archive > "$WORK/build.log" 2>&1; then
+        ARCHS=arm64 ONLY_ACTIVE_ARCH=NO archive > "$WORK/build.log" 2>&1; then
     grep -E "error:|\*\* ARCHIVE FAILED" "$WORK/build.log" || tail -40 "$WORK/build.log"
     echo "The build failed. The full log is in $WORK/build.log" >&2
     exit 1
@@ -176,7 +176,8 @@ done
 pkgbuild --quiet --root "$WORK/root" --component-plist "$WORK/components.plist" --install-location /Applications \
     --identifier "$IDENTIFIER" --version "$VERSION" "$WORK/packages/PugglePhotosApp.pkg"
 
-# 4. The installer: the startup disk only, macOS $MIN_OS or later. Signed when there's a Developer ID.
+# 4. The installer: the startup disk only, macOS $MIN_OS or later, and Macs with Apple silicon only (Installer refuses
+#    any other Mac). Signed when there's a Developer ID.
 cat > "$WORK/Distribution.xml" <<EOF
 <?xml version="1.0" encoding="utf-8"?>
 <installer-gui-script minSpecVersion="2">

@@ -18,7 +18,7 @@ PugglePhotos is a photo album for the Mac that works with the photos and videos 
 
 PugglePhotos reads your Photos library where it is: nothing in it is copied or moved, and photos and videos you drag in go straight into it. Albums are kept in step with your Photos library, and so are dates and favorites, so they're right everywhere you see your photos. Labels, captions, notes and your journal stay on your Mac, apart from the albums you share, which go through iCloud to the people you share them with.
 
-PugglePhotos is free, needs no account of its own and has no tracking. It runs in the macOS app sandbox, and the only connection it makes itself is to GitHub as it opens, to see whether there's a new version (macOS takes shared albums to and from iCloud for it). It runs on macOS 14 Sonoma or later. It's written in Swift with AppKit and SwiftUI, and is part of the PuggleSoft family with [PuggleDocs](https://github.com/StaticPrime/PuggleDocs), [PuggleSheets](https://github.com/StaticPrime/PuggleSheets) and [PuggleSlides](https://github.com/StaticPrime/PuggleSlides).
+PugglePhotos is free, needs no account of its own and has no tracking. It runs in the macOS app sandbox, and the only connection it makes itself is to GitHub as it opens, to see whether there's a new version (macOS takes shared albums to and from iCloud for it). It runs on Macs with Apple silicon and macOS 14 Sonoma or later. It's written in Swift with AppKit and SwiftUI, and is part of the PuggleSoft family with [PuggleDocs](https://github.com/StaticPrime/PuggleDocs), [PuggleSheets](https://github.com/StaticPrime/PuggleSheets) and [PuggleSlides](https://github.com/StaticPrime/PuggleSlides).
 
 ## Features
 
@@ -141,9 +141,11 @@ Help ▸ Keyboard Shortcuts (⌘/) lists every keyboard shortcut.
 - macOS asks once whether PugglePhotos may show notifications.
 - Installing an update takes an administrator's password, so someone who can't give one keeps the version they have (the banner keeps offering the new one). Version 1.0.4 and earlier don't update themselves: the first version that does has to be installed by hand.
 - Updates go where the installer puts PugglePhotos, the Applications folder. A copy moved somewhere else stays as it is, and the new version opens from Applications.
+- Versions after 1.0.6 need a Mac with Apple silicon. On an Intel Mac, PugglePhotos 1.0.6 and earlier keep working but still find each new version: with Automatic Updates on, they try to install it once and macOS's installer refuses it, and after that the banner offers it.
 
 ## Requirements
 
+- A Mac with Apple silicon (PugglePhotos 1.0.6 and earlier run on Intel Macs too)
 - macOS 14 Sonoma or later
 - Xcode 26 or later (developed with Xcode 27.2, Swift 6)
 
@@ -165,7 +167,7 @@ The app is sandboxed, with access to the Photos library. The update installer in
 Tools/make-installer.sh
 ```
 
-This builds `build/PugglePhotos.pkg`, which installs PugglePhotos.app in /Applications for all users (macOS asks for an administrator's password). The app runs on every Mac with macOS 14 or later. Beside it goes `build/PugglePhotos.dSYM.zip`, the build's debug symbols (see Reading a crash report below).
+This builds `build/PugglePhotos.pkg`, which installs PugglePhotos.app in /Applications for all users (macOS asks for an administrator's password). The app runs on Macs with Apple silicon and macOS 14 or later, and Installer won't put it on an Intel Mac. Beside it goes `build/PugglePhotos.dSYM.zip`, the build's debug symbols (see Reading a crash report below).
 
 A local build is ad-hoc signed and the installer is unsigned. That's fine on the Mac that built it, but a copy that arrives by download or email is blocked the first time: the user has to click **Open Anyway** in System Settings ▸ Privacy & Security. To sign with a Developer ID and have the installer notarized, set the variables described at the top of `Tools/make-installer.sh` before running it. Releases built on GitHub are signed and notarized this way when the repository has the Developer ID secrets (see below).
 
@@ -202,7 +204,7 @@ Release builds are stripped, so a crash report from an installed copy shows the 
 atos -o PugglePhotos.app.dSYM/Contents/Resources/DWARF/PugglePhotos -arch arm64 -l 0x102048000 0x1020b5e4c 0x1020d2c2c
 ```
 
-Use `-arch x86_64` for a report from an Intel Mac. Symbols fit only the build they came with: `dwarfdump --uuid PugglePhotos.app.dSYM` should list the UUID the report gives for PugglePhotos.
+Symbols fit only the build they came with: `dwarfdump --uuid PugglePhotos.app.dSYM` should list the UUID the report gives for PugglePhotos.
 
 ### Sharing through iCloud
 
