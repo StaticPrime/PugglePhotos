@@ -20,7 +20,7 @@ final class ViewerViewController: NSViewController {
     private let photoView = ZoomingPhotoView()
     private let playerView = AVPlayerView()
     private let captionField = NSTextField(wrappingLabelWithString: "")
-    private let captionBackground = NSVisualEffectView()
+    private let captionBackground = GlassPane(cornerRadius: 12, fill: Theme.viewerShade)
     private let previousButton = ViewerArrowButton(symbol: "chevron.left", label: "Previous")
     private let nextButton = ViewerArrowButton(symbol: "chevron.right", label: "Next")
     let filmstrip = FilmstripView()
@@ -49,19 +49,17 @@ final class ViewerViewController: NSViewController {
         playerView.translatesAutoresizingMaskIntoConstraints = false
         playerView.controlsStyle = .floating
         playerView.isHidden = true
-        captionBackground.material = .hudWindow
-        captionBackground.blendingMode = .withinWindow
-        captionBackground.state = .active
-        captionBackground.wantsLayer = true
-        captionBackground.layer?.cornerRadius = 10
-        captionBackground.translatesAutoresizingMaskIntoConstraints = false
+        captionBackground.appearance = NSAppearance(named: .darkAqua)
         captionField.font = .systemFont(ofSize: 15, weight: .medium)
         captionField.textColor = .white
         captionField.alignment = .center
         captionField.translatesAutoresizingMaskIntoConstraints = false
-        captionBackground.addSubview(captionField)
+        // Liquid Glass draws itself in around what's on it, harder than a wrapping label holds its width by default; this
+        // holds it, though never so hard that a long caption widens the window.
+        captionField.setContentCompressionResistancePriority(.dragThatCannotResizeWindow, for: .horizontal)
+        captionBackground.content.addSubview(captionField)
         filmstrip.onChoose = { [weak self] id in self?.show(id) }
-        for view in [photoView, playerView, captionBackground, previousButton, nextButton, filmstrip] as [NSView] {
+        for view in [photoView, playerView, captionBackground, previousButton.pane, nextButton.pane, filmstrip] as [NSView] {
             view.translatesAutoresizingMaskIntoConstraints = false
             root.addSubview(view)
         }
@@ -91,10 +89,10 @@ final class ViewerViewController: NSViewController {
             captionField.trailingAnchor.constraint(equalTo: captionBackground.trailingAnchor, constant: -16),
             captionField.topAnchor.constraint(equalTo: captionBackground.topAnchor, constant: 8),
             captionField.bottomAnchor.constraint(equalTo: captionBackground.bottomAnchor, constant: -8),
-            previousButton.leadingAnchor.constraint(equalTo: root.leadingAnchor, constant: 14),
-            previousButton.centerYAnchor.constraint(equalTo: root.centerYAnchor),
-            nextButton.trailingAnchor.constraint(equalTo: root.trailingAnchor, constant: -14),
-            nextButton.centerYAnchor.constraint(equalTo: root.centerYAnchor),
+            previousButton.pane.leadingAnchor.constraint(equalTo: root.leadingAnchor, constant: 14),
+            previousButton.pane.centerYAnchor.constraint(equalTo: root.centerYAnchor),
+            nextButton.pane.trailingAnchor.constraint(equalTo: root.trailingAnchor, constant: -14),
+            nextButton.pane.centerYAnchor.constraint(equalTo: root.centerYAnchor),
         ])
         photoView.onDoubleClick = { [weak self] in self?.photoView.toggleZoom() }
         root.setAccessibilityLabel("Viewer")
@@ -178,8 +176,8 @@ final class ViewerViewController: NSViewController {
 
     private func updateArrows() {
         let index = currentID.flatMap { positions[$0] }
-        previousButton.isHidden = index == nil || index == 0
-        nextButton.isHidden = index == nil || index == sequence.count - 1
+        previousButton.pane.isHidden = index == nil || index == 0
+        nextButton.pane.isHidden = index == nil || index == sequence.count - 1
     }
 
     @objc func showPrevious(_ sender: Any?) { step(-1) }
@@ -230,8 +228,10 @@ final class ViewerRootView: NSView {
     }
 }
 
-/// A round translucent button at the side of the viewer.
+/// A round button of glass at the side of the viewer. Its `pane` is what goes in the window.
 final class ViewerArrowButton: NSButton {
+    let pane = GlassPane(cornerRadius: 22, fill: Theme.viewerShade)
+
     init(symbol: String, label: String) {
         super.init(frame: NSRect(x: 0, y: 0, width: 44, height: 44))
         image = NSImage(systemSymbolName: symbol, accessibilityDescription: label)?
@@ -239,13 +239,18 @@ final class ViewerArrowButton: NSButton {
         isBordered = false
         bezelStyle = .regularSquare
         contentTintColor = .white
-        wantsLayer = true
-        layer?.backgroundColor = NSColor.black.withAlphaComponent(0.35).cgColor
-        layer?.cornerRadius = 22
         setAccessibilityLabel(label)
         translatesAutoresizingMaskIntoConstraints = false
-        widthAnchor.constraint(equalToConstant: 44).isActive = true
-        heightAnchor.constraint(equalToConstant: 44).isActive = true
+        pane.appearance = NSAppearance(named: .darkAqua)
+        pane.content.addSubview(self)
+        NSLayoutConstraint.activate([
+            pane.widthAnchor.constraint(equalToConstant: 44),
+            pane.heightAnchor.constraint(equalToConstant: 44),
+            leadingAnchor.constraint(equalTo: pane.leadingAnchor),
+            trailingAnchor.constraint(equalTo: pane.trailingAnchor),
+            topAnchor.constraint(equalTo: pane.topAnchor),
+            bottomAnchor.constraint(equalTo: pane.bottomAnchor),
+        ])
     }
 
     required init?(coder: NSCoder) { fatalError("init(coder:) is not supported") }

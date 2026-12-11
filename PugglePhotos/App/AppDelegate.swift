@@ -53,7 +53,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         #if DEBUG
-        if UserDefaults.standard.bool(forKey: "PHDark") { NSApp.appearance = NSAppearance(named: .darkAqua) }
+        // `-PHAppearance dark` or `light` shows the app that way whatever the Mac is set to; `-PHDark YES` is dark too.
+        switch UserDefaults.standard.string(forKey: "PHAppearance") {
+        case "dark": NSApp.appearance = NSAppearance(named: .darkAqua)
+        case "light": NSApp.appearance = NSAppearance(named: .aqua)
+        default: if UserDefaults.standard.bool(forKey: "PHDark") { NSApp.appearance = NSAppearance(named: .darkAqua) }
+        }
         #endif
         library.start(catalog: initialCatalog)
         memories.start()
@@ -195,6 +200,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     func applicationSupportsSecureRestorableState(_ app: NSApplication) -> Bool { true }
 
     @objc func showAboutWindow(_ sender: Any?) { AboutWindowController.show() }
+
+    /// PugglePhotos ▸ Check for Updates…: what it finds shows on the window in front, or on the library's.
+    @objc func checkForUpdates(_ sender: Any?) {
+        UpdateController.shared.checkForUpdates(in: NSApp.keyWindow ?? windowController?.window)
+    }
 
     @objc func showSettings(_ sender: Any?) { SettingsWindowController.show(settings) }
 

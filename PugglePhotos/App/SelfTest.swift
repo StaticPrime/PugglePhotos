@@ -585,6 +585,24 @@ enum SelfTest {
                   "New Album from a list under headings shows the new album", "\(window.list.tableView.numberOfRows) rows")
         }
 
+        // MARK: Check for Updates
+        step {
+            let items = NSApp.mainMenu?.items.first?.submenu?.items ?? []
+            let about = items.firstIndex { $0.title == "About PugglePhotos" }
+            check(about != nil && items.firstIndex { $0.action == #selector(AppDelegate.checkForUpdates(_:)) } == about.map { $0 + 1 },
+                  "Check for Updates… sits right under About PugglePhotos", items.map(\.title).joined(separator: ", "))
+            NSApp.sendAction(#selector(AppDelegate.checkForUpdates(_:)), to: nil, from: nil)
+        }
+        step { wait(upTo: 3) { nsWindow.attachedSheet != nil } }
+        step {
+            // A copy built for debugging says why it can't check rather than doing nothing.
+            let said = texts(in: nsWindow.attachedSheet?.contentView)
+            check(said.contains("PugglePhotos can’t check for updates") && said.contains("Copies built for debugging don’t update themselves."),
+                  "and chosen in a debug copy, it says on the window why that can’t check", said.joined(separator: " | "))
+            if let sheet = nsWindow.attachedSheet { nsWindow.endSheet(sheet) }
+        }
+        step { wait(upTo: 3) { nsWindow.attachedSheet == nil } }
+
         runSteps()
     }
 }

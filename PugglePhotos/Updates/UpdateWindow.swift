@@ -242,11 +242,13 @@ struct UpdateBannerView: View {
             }
             .font(.system(size: 12.5))
             .lineLimit(1)
-            .padding(.horizontal, 16)
+            .padding(.horizontal, 11)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .background(Color.pugglePink.opacity(0.1))
-            .background(Color(nsColor: Theme.gridBackground))
-            .overlay(alignment: .bottom) { Divider() }
+            // A fill of its own over the glass, so it's noticed whether or not the window is in front.
+            .background(Capsule().fill(Color.pugglePink.opacity(0.14)))
+            .glass(in: Capsule())
+            .padding(.horizontal, 6)
+            .padding(.vertical, 4)
         }
     }
 
@@ -272,7 +274,7 @@ struct UpdateBannerView: View {
 /// The banner as an AppKit view for the top of the library window's middle, under the toolbar: one line high while
 /// there's a newer version to offer and no height at all otherwise, so what's below it moves down and up with it.
 final class UpdateBannerBar: NSView {
-    private static let height: CGFloat = 32
+    private static let height: CGFloat = 40
     private let banner: UpdateBanner
     private var heightConstraint: NSLayoutConstraint?
 

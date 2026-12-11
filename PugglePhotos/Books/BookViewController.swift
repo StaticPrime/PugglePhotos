@@ -1099,8 +1099,9 @@ final class BookPrintView: NSView {
     }
 }
 
-/// The bar under the book. In a window too narrow for every button's title beside its icon, the buttons show just
-/// their icons rather than titles squeezed onto several lines.
+/// The bar under the book: panes of glass for turning pages, for the book's look and for writing in it. In a window too
+/// narrow for every button's title beside its icon, the buttons show just their icons rather than titles squeezed onto
+/// several lines.
 struct BookControlsView: View {
     @Bindable var model: BookControlsModel
 
@@ -1112,39 +1113,40 @@ struct BookControlsView: View {
         .buttonStyle(.borderless)
         .controlSize(.small)
         .lineLimit(1)
-        .padding(.horizontal, 16)
+        .padding(.horizontal, 10)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(.bar)
     }
 
     private func bar(titled: Bool) -> some View {
-        HStack(spacing: 14) {
-            Button { model.controller?.previous() } label: { Image(systemName: "chevron.left") }
-                .disabled(!model.canGoBack)
-                .help("Previous page (←)")
-            Text(model.place)
-                .font(.system(size: 12, weight: .medium))
-                .monospacedDigit()
-                .frame(minWidth: 120)
-            Button { model.controller?.next() } label: { Image(systemName: "chevron.right") }
-                .disabled(!model.canGoOn)
-                .help("Next page (→)")
-            Divider().frame(height: 20)
+        HStack(spacing: 8) {
+            HStack(spacing: 10) {
+                Button { model.controller?.previous() } label: { Image(systemName: "chevron.left") }
+                    .disabled(!model.canGoBack)
+                    .help("Previous page (←)")
+                Text(model.place)
+                    .font(.system(size: 12, weight: .medium))
+                    .monospacedDigit()
+                    .frame(minWidth: 108)
+                Button { model.controller?.next() } label: { Image(systemName: "chevron.right") }
+                    .disabled(!model.canGoOn)
+                    .help("Next page (→)")
+            }
+            .pane()
             if let owner = model.sharedBy {
                 // Someone else's book, to look through.
                 Label("Shared by \(owner)", systemImage: "person.2")
                     .titled(titled)
                     .foregroundStyle(.secondary)
                     .help("\(owner) shared this book with you to look through")
+                    .pane()
             } else {
                 editingControls(titled: titled)
             }
-            Spacer(minLength: 0)
         }
     }
 
     @ViewBuilder private func editingControls(titled: Bool) -> some View {
-        HStack(spacing: 14) {
+        HStack(spacing: 13) {
             picker("Paper", BookPaper.allCases, \.paper, \.displayName)
             picker("Frames", BookFrame.allCases, \.frame, \.displayName)
             picker("Tilt", BookTilt.allCases, \.tilt, \.displayName)
@@ -1191,11 +1193,14 @@ struct BookControlsView: View {
             .help("How the photos’ notes show in this book")
             Button { model.choosingHandwriting = true } label: { Label("Handwriting", systemImage: "pencil.and.scribble") }
                 .titled(titled)
+                .fixedSize()
                 .help("The handwriting this book is written in")
                 .popover(isPresented: $model.choosingHandwriting) {
                     BookHandwritingView(model: model).padding(14).frame(width: 440)
                 }
-            Divider().frame(height: 20)
+        }
+        .pane()
+        HStack(spacing: 13) {
             Toggle(isOn: Binding(get: { model.isWriting }, set: { model.controller?.setWriting($0) })) {
                 Label("Write", systemImage: "pencil.line")
             }
@@ -1210,6 +1215,7 @@ struct BookControlsView: View {
                     .help("Put back the photos left out of the book")
             }
         }
+        .pane()
     }
 
     private func picker<Value: Hashable>(_ title: String, _ values: [Value], _ path: WritableKeyPath<BookSettings, Value>,
@@ -1231,6 +1237,13 @@ struct BookControlsView: View {
 }
 
 private extension View {
+    /// One group of the bar's controls, on its own pane of glass.
+    func pane() -> some View {
+        padding(.horizontal, 12)
+            .frame(height: 34)
+            .glass(in: Capsule())
+    }
+
     /// A button's title beside its icon, or just its icon (VoiceOver still reads the title).
     @ViewBuilder func titled(_ titled: Bool) -> some View {
         if titled { labelStyle(.titleAndIcon) } else { labelStyle(.iconOnly) }

@@ -197,14 +197,19 @@ struct InfoView: View {
     @FocusState private var focused: String?
 
     var body: some View {
-        Group {
+        VStack(spacing: 0) {
+            // What's scrolled up stops here, short of the title.
+            Divider()
             if let item = model.item {
                 ScrollView { content(item).padding(14) }
             } else {
+                Spacer()
                 Text("This photo isn’t in the library any longer.").foregroundStyle(.secondary).padding()
+                Spacer()
             }
         }
-        .frame(minWidth: 280, idealWidth: 300)
+        .frame(minWidth: 280, idealWidth: 300, maxWidth: .infinity, maxHeight: .infinity)
+        .background { WindowBackdrop().ignoresSafeArea() }
         .onChange(of: focused) { old, _ in
             if old == "caption" { model.saveCaption() }
             if old == "note" { model.saveNote() }
@@ -450,9 +455,11 @@ final class InfoWindowController: NSWindowController, NSWindowDelegate {
 
     init(id: PhotoID, library: LibraryController, places: PlaceLookup) {
         model = InfoModel(id: id, library: library, places: places)
-        let panel = NSPanel(contentRect: NSRect(x: 0, y: 0, width: 300, height: 600), styleMask: [.titled, .closable, .resizable, .utilityWindow],
-                            backing: .buffered, defer: false)
+        let panel = NSPanel(contentRect: NSRect(x: 0, y: 0, width: 300, height: 600),
+                            styleMask: [.titled, .closable, .resizable, .utilityWindow, .fullSizeContentView], backing: .buffered, defer: false)
         panel.title = "Info"
+        // One pane from top to bottom: the title bar is the same glass as what's under it.
+        panel.titlebarAppearsTransparent = true
         panel.isFloatingPanel = true
         panel.hidesOnDeactivate = !Self.keepsShowingBehind
         // Opened while PugglePhotos is behind, a panel isn't put on the Space being looked at.

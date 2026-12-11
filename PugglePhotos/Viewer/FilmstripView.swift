@@ -1,9 +1,9 @@
 import AppKit
 import PugglePhotosKit
 
-/// A row of small thumbnails along the bottom of the viewer: the photos it steps through, with the one showing
-/// ringed and kept in the middle. Click one to show it; scroll to look along the row. Only the thumbnails in view
-/// exist, placed by arithmetic, so a row of thousands costs no more than a row of ten.
+/// A row of small thumbnails along the bottom of the viewer, on a floating bar of glass: the photos it steps through,
+/// with the one showing ringed and kept in the middle. Click one to show it; scroll to look along the row. Only the
+/// thumbnails in view exist, placed by arithmetic, so a row of thousands costs no more than a row of ten.
 final class FilmstripView: NSView {
     static let height: CGFloat = 66
     private static let side: CGFloat = 44
@@ -16,7 +16,7 @@ final class FilmstripView: NSView {
     /// Where the photo showing is in the row.
     private(set) var current: Int?
     private var positions: [PhotoID: Int] = [:]
-    private let background = NSVisualEffectView()
+    private let background = GlassPane(cornerRadius: 18)
     private let scrollView = SidewaysScrollView()
     private let row = FlippedView()
     /// The thumbnails in view, by place in the row, and ones scrolled away, kept to use again.
@@ -27,9 +27,6 @@ final class FilmstripView: NSView {
 
     init() {
         super.init(frame: NSRect(x: 0, y: 0, width: 600, height: Self.height))
-        background.material = .hudWindow
-        background.blendingMode = .withinWindow
-        background.state = .active
         background.appearance = NSAppearance(named: .darkAqua)
         scrollView.documentView = row
         scrollView.drawsBackground = false
@@ -42,13 +39,18 @@ final class FilmstripView: NSView {
         for view in [background, scrollView] as [NSView] {
             view.translatesAutoresizingMaskIntoConstraints = false
             addSubview(view)
-            NSLayoutConstraint.activate([
-                view.leadingAnchor.constraint(equalTo: leadingAnchor),
-                view.trailingAnchor.constraint(equalTo: trailingAnchor),
-                view.topAnchor.constraint(equalTo: topAnchor),
-                view.bottomAnchor.constraint(equalTo: bottomAnchor),
-            ])
         }
+        NSLayoutConstraint.activate([
+            background.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 8),
+            background.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -8),
+            background.topAnchor.constraint(equalTo: topAnchor, constant: 4),
+            background.bottomAnchor.constraint(equalTo: bottomAnchor, constant: -8),
+            // The row stays within the bar's sides, and is centered on it up and down.
+            scrollView.leadingAnchor.constraint(equalTo: background.leadingAnchor, constant: 4),
+            scrollView.trailingAnchor.constraint(equalTo: background.trailingAnchor, constant: -4),
+            scrollView.topAnchor.constraint(equalTo: topAnchor, constant: -2),
+            scrollView.heightAnchor.constraint(equalToConstant: Self.height),
+        ])
         row.setAccessibilityElement(true)
         row.setAccessibilityRole(.group)
         row.setAccessibilityLabel("Filmstrip")

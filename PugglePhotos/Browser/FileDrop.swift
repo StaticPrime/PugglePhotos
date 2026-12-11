@@ -198,7 +198,7 @@ private final class DropHighlightView: NSView {
     }
 
     private let border = CAShapeLayer()
-    private let badge = NSView()
+    private let badge = GlassPane(cornerRadius: 15, fill: Theme.accentFill)
     private let label = NSTextField(labelWithString: "")
 
     override init(frame frameRect: NSRect) {
@@ -206,9 +206,6 @@ private final class DropHighlightView: NSView {
         wantsLayer = true
         border.lineWidth = 3
         layer?.addSublayer(border)
-        badge.wantsLayer = true
-        badge.layer?.cornerRadius = 15
-        badge.translatesAutoresizingMaskIntoConstraints = false
         let icon = NSImageView(image: NSImage(systemSymbolName: "plus.circle.fill", accessibilityDescription: nil) ?? NSImage())
         icon.contentTintColor = .white
         icon.symbolConfiguration = NSImage.SymbolConfiguration(pointSize: 14, weight: .semibold)
@@ -217,7 +214,7 @@ private final class DropHighlightView: NSView {
         let row = NSStackView(views: [icon, label])
         row.spacing = 6
         row.translatesAutoresizingMaskIntoConstraints = false
-        badge.addSubview(row)
+        badge.content.addSubview(row)
         addSubview(badge)
         NSLayoutConstraint.activate([
             row.leadingAnchor.constraint(equalTo: badge.leadingAnchor, constant: 12),
@@ -252,7 +249,6 @@ private final class DropHighlightView: NSView {
         effectiveAppearance.performAsCurrentDrawingAppearance {
             border.strokeColor = Theme.accent.cgColor
             border.fillColor = Theme.accent.withAlphaComponent(0.07).cgColor
-            badge.layer?.backgroundColor = Theme.accent.cgColor
         }
     }
 

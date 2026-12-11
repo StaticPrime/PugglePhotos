@@ -2,7 +2,8 @@ import AppKit
 
 /// The pink button over the book's top right corner, for saving the book: clicked, it drops down a menu of what to save
 /// it as, a PDF or an EPUB. It's drawn here rather than as a standard button, which turns grey whenever the window
-/// isn't the active one; this one stays pink. While the book is being saved, a spinner turns on it instead.
+/// isn't the active one; this one stays pink, as a drop of glass. While the book is being saved, a spinner turns on it
+/// instead.
 final class BookDownloadButton: NSView {
     static let side: CGFloat = 32
 
@@ -23,6 +24,9 @@ final class BookDownloadButton: NSView {
 
     private let arrow = NSImageView()
     private let spinner = NSProgressIndicator()
+    /// What the arrow sits on when the button is glass: glass loses its tint behind other windows, so the pink is
+    /// painted on it too.
+    private var glassFace: NSView?
     private var hovering = false { didSet { needsDisplay = true } }
     private var pressed = false { didSet { needsDisplay = true } }
 
@@ -45,9 +49,31 @@ final class BookDownloadButton: NSView {
         spinner.isHidden = true
         // Light, to show on pink.
         spinner.appearance = NSAppearance(named: .darkAqua)
+        // The glass over the pink, with the pink again, the arrow and the spinner on it.
+        var face: NSView = self
+        if #available(macOS 26.0, *), GlassLook.isLiquid {
+            let glass = NSGlassEffectView()
+            glass.style = .clear
+            glass.cornerRadius = Self.side / 2
+            glass.translatesAutoresizingMaskIntoConstraints = false
+            let held = NSView()
+            held.wantsLayer = true
+            held.layer?.cornerRadius = Self.side / 2
+            glassFace = held
+            glass.contentView = held
+            addSubview(glass)
+            NSLayoutConstraint.activate([
+                glass.leadingAnchor.constraint(equalTo: leadingAnchor), glass.trailingAnchor.constraint(equalTo: trailingAnchor),
+                glass.topAnchor.constraint(equalTo: topAnchor), glass.bottomAnchor.constraint(equalTo: bottomAnchor),
+            ])
+            face = held
+        } else {
+            layer?.borderWidth = 0.5
+            layer?.borderColor = NSColor.white.withAlphaComponent(0.45).cgColor
+        }
         for view in [arrow, spinner] as [NSView] {
             view.translatesAutoresizingMaskIntoConstraints = false
-            addSubview(view)
+            face.addSubview(view)
             NSLayoutConstraint.activate([view.centerXAnchor.constraint(equalTo: centerXAnchor), view.centerYAnchor.constraint(equalTo: centerYAnchor)])
         }
 
@@ -80,6 +106,7 @@ final class BookDownloadButton: NSView {
         }
         effectiveAppearance.performAsCurrentDrawingAppearance {
             layer?.backgroundColor = color.cgColor
+            glassFace?.layer?.backgroundColor = color.withAlphaComponent(0.85).cgColor
         }
     }
 

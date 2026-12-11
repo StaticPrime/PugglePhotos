@@ -156,6 +156,16 @@ final class LibraryWindowController: NSWindowController, NSWindowDelegate {
         splitController.splitViewItems = [sidebarItem, contentItem, inspectorItem]
         splitController.splitView.autosaveName = "LibrarySplit"
         window?.contentViewController = splitController
+        // The glass behind everything: what's behind the window shows through the toolbar, the sidebar and the info
+        // panel, while the photos in the middle stay on their own solid backgrounds.
+        let backdrop = WindowBackdropView()
+        splitController.view.addSubview(backdrop, positioned: .below, relativeTo: splitController.splitView)
+        NSLayoutConstraint.activate([
+            backdrop.leadingAnchor.constraint(equalTo: splitController.view.leadingAnchor),
+            backdrop.trailingAnchor.constraint(equalTo: splitController.view.trailingAnchor),
+            backdrop.topAnchor.constraint(equalTo: splitController.view.topAnchor),
+            backdrop.bottomAnchor.constraint(equalTo: splitController.view.bottomAnchor),
+        ])
         toolbarController = ToolbarController(window: self)
         window?.toolbar = toolbarController.toolbar
         sidebar.showsCalendar = UserDefaults.standard.bool(forKey: Preferences.showsCalendarKey)

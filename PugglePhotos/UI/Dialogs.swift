@@ -496,6 +496,8 @@ struct WelcomeView: View {
         }
         .padding(40)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
+        // Words to read, so not on the window's glass.
+        .background(Color(nsColor: Theme.gridBackground))
     }
 }
 
@@ -518,5 +520,6 @@ struct EmptyStateView: View {
         }
         .padding(30)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background(Color(nsColor: Theme.gridBackground))
     }
 }

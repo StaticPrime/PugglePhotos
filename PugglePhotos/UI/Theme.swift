@@ -27,6 +27,15 @@ nonisolated enum Theme {
             ? pinkLight.withAlphaComponent(0.28) : pink.withAlphaComponent(0.14)
     }
 
+    /// Over the glass of a floating note that has to be noticed: the accent, nearly solid.
+    static let accentFill = NSColor(name: nil) { appearance in
+        appearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
+            ? pinkLight.withAlphaComponent(0.88) : pink.withAlphaComponent(0.88)
+    }
+
+    /// Over the glass on a photo or the viewer's dark, so what's white on it reads over any picture.
+    static let viewerShade = NSColor.black.withAlphaComponent(0.4)
+
     /// The square placeholder shown while a thumbnail loads.
     static let placeholder = NSColor(name: nil) { appearance in
         appearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua

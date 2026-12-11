@@ -5,7 +5,8 @@ import PugglePhotosKit
 /// Launch arguments for checking the app without clicking through it, all starting with `PH`:
 /// `-PHSampleLibrary YES` uses the made-up sample library instead of the Photos library, and
 /// `-PHSnapshot <file name>` writes a PNG of the window to the app's temporary folder and quits.
-/// The rest set up what the snapshot shows (see `runIfRequested`).
+/// The rest set up what the snapshot shows (see `runIfRequested`). `-PHAppearance dark` or `light` shows the app that
+/// way whatever the Mac is set to, and `-PHFrostedGlass YES` with the frosted glass macOS 14 and 15 get.
 enum DebugLaunchOptions {
     static var defaults: UserDefaults { .standard }
 
@@ -361,20 +362,23 @@ enum DebugLaunchOptions {
     }
 
     /// The window as the window server draws it, popovers and sheets included, through
-    /// `CGWindowListCreateImage` (looked up at run time: it's deprecated, but a debug build may still use it).
+    /// `CGWindowListCreateImageFromArray` (looked up at run time: it's deprecated, but a debug build may still use
+    /// it). Only PugglePhotos' own windows are in the picture, never what else is on the screen behind or in front.
     private static func windowServerImage(_ window: NSWindow) -> NSBitmapImageRep? {
-        typealias Create = @convention(c) (CGRect, UInt32, UInt32, UInt32) -> Unmanaged<CGImage>?
-        guard let symbol = dlsym(UnsafeMutableRawPointer(bitPattern: -2), "CGWindowListCreateImage") else { return nil }
+        typealias Create = @convention(c) (CGRect, CFArray, UInt32) -> Unmanaged<CGImage>?
+        guard let symbol = dlsym(UnsafeMutableRawPointer(bitPattern: -2), "CGWindowListCreateImageFromArray") else { return nil }
         let create = unsafeBitCast(symbol, to: Create.self)
-        // Every window at or below this one, cropped to its frame, so sheets and popovers on top are included.
-        var ids: [CGWindowID] = [CGWindowID(window.windowNumber)]
-        ids += NSApp.windows.filter { $0.isVisible && $0 !== window && $0.frame.intersects(window.frame) && $0.level.rawValue >= window.level.rawValue }
-            .map { CGWindowID($0.windowNumber) }
+        // This window and every one of PugglePhotos' over it, cropped to its frame, so sheets and popovers on top are
+        // included: front to back, as the window server has them.
+        let own = NSApp.windows.filter { $0 === window || ($0.isVisible && $0.frame.intersects(window.frame) && $0.level.rawValue >= window.level.rawValue) }
+        let numbers = own.map(\.windowNumber)
+        var ids: [UnsafeRawPointer?] = (NSWindow.windowNumbers(options: []) ?? []).map(\.intValue).filter(numbers.contains)
+            .map { UnsafeRawPointer(bitPattern: $0) }
+        guard !ids.isEmpty, let array = CFArrayCreate(nil, &ids, ids.count, nil) else { return nil }
         let screenHeight = NSScreen.screens.first?.frame.maxY ?? 0
         let frame = window.frame
         let bounds = CGRect(x: frame.minX, y: screenHeight - frame.maxY, width: frame.width, height: frame.height)
-        guard let image = create(bounds, 1 << 0 /* on screen only */, 0, 1 << 3 /* best resolution */)?.takeRetainedValue() else { return nil }
-        _ = ids
+        guard let image = create(bounds, array, 1 << 3 /* best resolution */)?.takeRetainedValue() else { return nil }
         return NSBitmapImageRep(cgImage: image)
     }
 

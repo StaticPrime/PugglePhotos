@@ -82,7 +82,7 @@ struct HandwritingPicker: View {
                             .lineLimit(1)
                             .frame(maxWidth: .infinity, minHeight: 40)
                             .background(RoundedRectangle(cornerRadius: 8, style: .continuous)
-                                .fill(chosen ? Color.pugglePink.opacity(0.16) : Color(nsColor: .controlBackgroundColor)))
+                                .fill(chosen ? Color.pugglePink.opacity(0.16) : Color(nsColor: .controlBackgroundColor).opacity(0.6)))
                             .overlay(RoundedRectangle(cornerRadius: 8, style: .continuous)
                                 .stroke(chosen ? Color.pugglePink : Color(nsColor: .separatorColor), lineWidth: chosen ? 2 : 1))
                             .contentShape(Rectangle())
